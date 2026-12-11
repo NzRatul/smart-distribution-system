@@ -67,12 +67,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
 
     setState(() {
       if (product == null) {
-        products.add({
-          'id': AppData.newProductId(),
-          'name': name,
-          'price': price,
-          'stock': stock,
-        });
+        AppData.addProduct(name: name, price: price, stock: stock);
       } else {
         product['name'] = name;
         product['price'] = price;
@@ -90,7 +85,7 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
     );
 
     if (ok && mounted) {
-      setState(() => products.remove(product));
+      setState(() => AppData.removeProduct(product));
     }
   }
 

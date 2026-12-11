@@ -1,26 +1,121 @@
-// AppData - the in-memory "database".
-//
-// Every screen reads and writes data only through this class. When you add
-// Firebase later, replace the contents of these methods and keep the screens.
-
-
 class AppData {
   static const int lowStockLimit = 50;
 
-  static int _productCounter = 7;
+  static int _productCounter = 1;
   static int _orderCounter = 101;
+  static int _companyCounter = 1;
 
-  static String newProductId() => 'P-${_productCounter++}';
-  static final List<Map<String, String>> shops = [];
+  // ----------------------------------------------------- raw data (all companies)
+  static final List<Map<String, String>> companies = []; // {id, name}
+  static final List<Map<String, String>> users = [];
+  static final List<Map<String, dynamic>> _allProducts = [];
+  static final List<Map<String, String>> _allShops = [];
+  static final List<Map<String, String>> _allDistributors = [];
+  static final List<Map<String, dynamic>> _allOrders = [];
+
+  // ------------------------------------------------------------ current user
+  static Map<String, String>? currentUser;
+
+  static String get currentName => currentUser?['name'] ?? '';
+
+  static String get companyId => currentUser?['companyId'] ?? '';
+
+  static String get companyName {
+    for (final company in companies) {
+      if (company['id'] == companyId) return company['name'] ?? '';
+    }
+    return '';
+  }
+
+  // ---------------------------------------------------------- sign up / login
+  // Company sign up. Returns null on success (and logs the company in),
+  // or an error message.
+  static String? registerCompany({
+    required String companyName,
+    required String email,
+    required String password,
+  }) {
+    final cleanEmail = email.trim().toLowerCase();
+    final cleanName = companyName.trim();
+
+    if (users.any((user) => user['email'] == cleanEmail)) {
+      return 'This email is already registered';
+    }
+    if (companies.any(
+      (company) => company['name']!.toLowerCase() == cleanName.toLowerCase(),
+    )) {
+      return 'A company with this name already exists';
+    }
+
+    final id = 'C-${_companyCounter++}';
+    companies.add({'id': id, 'name': cleanName});
+
+    final user = {
+      'email': cleanEmail,
+      'password': password,
+      'role': 'company',
+      'name': cleanName,
+      'companyId': id,
+    };
+    users.add(user);
+    currentUser = user;
+    return null;
+  }
+
+  // Returns null on success, or an error message
+  static String? login(String email, String password, String role) {
+    final matches = users.where((user) {
+      return user['email'] == email.trim().toLowerCase() &&
+          user['password'] == password &&
+          user['role'] == role;
+    }).toList();
+
+    if (matches.isEmpty) {
+      return 'Wrong email, password or role';
+    }
+
+    final user = matches.first;
+
+    if (role == 'distributor') {
+      for (final distributor in _allDistributors) {
+        if (distributor['companyId'] == user['companyId'] &&
+            distributor['name'] == user['name'] &&
+            distributor['status'] == 'Inactive') {
+          return 'This account is inactive. Please contact the company.';
+        }
+      }
+    }
+
+    currentUser = user;
+    return null;
+  }
+
+  static void logout() {
+    currentUser = null;
+  }
+
   // ---------------------------------------------------------------- products
-  static final List<Map<String, dynamic>> products = [
-    {'id': 'P-1', 'name': 'Coca-Cola 500ml', 'price': 40.0, 'stock': 500},
-    {'id': 'P-2', 'name': 'Sprite 500ml', 'price': 40.0, 'stock': 400},
-    {'id': 'P-3', 'name': 'Pran Juice', 'price': 25.0, 'stock': 300},
-    {'id': 'P-4', 'name': 'Mineral Water', 'price': 20.0, 'stock': 600},
-    {'id': 'P-5', 'name': 'Chips', 'price': 15.0, 'stock': 700},
-    {'id': 'P-6', 'name': 'Biscuits', 'price': 30.0, 'stock': 350},
-  ];
+  static List<Map<String, dynamic>> get products {
+    return _allProducts.where((p) => p['companyId'] == companyId).toList();
+  }
+
+  static void addProduct({
+    required String name,
+    required double price,
+    required int stock,
+  }) {
+    _allProducts.add({
+      'id': 'P-${_productCounter++}',
+      'companyId': companyId,
+      'name': name,
+      'price': price,
+      'stock': stock,
+    });
+  }
+
+  static void removeProduct(Map<String, dynamic> product) {
+    _allProducts.remove(product);
+  }
 
   static Map<String, dynamic>? findProduct(String id) {
     for (final product in products) {
@@ -36,7 +131,25 @@ class AppData {
   }
 
   // ------------------------------------------------------------------- shops
-  static final List<Map<String, String>> distributors = [];
+  static List<Map<String, String>> get shops {
+    return _allShops.where((s) => s['companyId'] == companyId).toList();
+  }
+
+  // [data] = name, owner, phone, address
+  static void addShop(Map<String, String> data) {
+    _allShops.add({...data, 'companyId': companyId});
+  }
+
+  static void removeShop(Map<String, String> shop) {
+    _allShops.remove(shop);
+  }
+
+  // ------------------------------------------------------------ distributors
+  static List<Map<String, String>> get distributors {
+    return _allDistributors.where((d) => d['companyId'] == companyId).toList();
+  }
+
+  // Adds the distributor to the logged-in company and creates their login
   static void addDistributor({
     required String name,
     required String phone,
@@ -44,66 +157,27 @@ class AppData {
     required String email,
     required String password,
   }) {
-    distributors.add({
+    _allDistributors.add({
       'name': name,
       'phone': phone,
       'area': area,
       'status': 'Active',
+      'companyId': companyId,
     });
     users.add({
-      'email': email.toLowerCase(),
+      'email': email.trim().toLowerCase(),
       'password': password,
       'role': 'distributor',
       'name': name,
+      'companyId': companyId,
     });
   }
 
-  // ------------------------------------------------------------------- login
-  // Demo accounts (replace with Firebase Authentication later)
- static final List<Map<String, String>> users = [
-  {
-    'email': 'company@demo.com',
-    'password': '123456',
-    'role': 'company',
-    'name': 'Company Admin',
-  },
-];
-
-  static Map<String, String>? currentUser;
-
-  static String get currentName => currentUser?['name'] ?? 'Distributor';
-
-  // Returns null on success, or an error message
-  static String? login(String email, String password, String role) {
-    final matches = users.where((user) {
-      return user['email'] == email.toLowerCase() &&
-          user['password'] == password &&
-          user['role'] == role;
-    }).toList();
-
-    if (matches.isEmpty) {
-      return 'Wrong email, password or role';
-    }
-
-    if (role == 'distributor') {
-      for (final distributor in distributors) {
-        if (distributor['name'] == matches.first['name'] &&
-            distributor['status'] == 'Inactive') {
-          return 'This account is inactive. Please contact the company.';
-        }
-      }
-    }
-
-    currentUser = matches.first;
-    return null;
-  }
-
-  static void logout() {
-    currentUser = null;
-  }
-
   // ------------------------------------------------------------------ orders
-  static final List<Map<String, dynamic>> orders = [];
+  // Orders of the logged-in user's company
+  static List<Map<String, dynamic>> get orders {
+    return _allOrders.where((o) => o['companyId'] == companyId).toList();
+  }
 
   // Orders of the logged-in distributor
   static List<Map<String, dynamic>> get myOrders {
@@ -134,7 +208,6 @@ class AppData {
     required String shop,
     required Map<String, int> quantities,
     String note = '',
-    String? distributor,
   }) {
     if (quantities.isEmpty) {
       throw Exception('Select at least one product');
@@ -178,9 +251,10 @@ class AppData {
     // 3) Save the order
     final id = 'ORD-${_orderCounter++}';
 
-    orders.insert(0, {
+    _allOrders.insert(0, {
       'id': id,
-      'distributor': distributor ?? currentName,
+      'companyId': companyId,
+      'distributor': currentName,
       'shop': shop,
       'items': itemCount,
       'amount': total,
@@ -215,7 +289,7 @@ class AppData {
     order['status'] = newStatus;
   }
 
-  // -------------------------------------------------------------- analytics
+  // --------------------------------------------------------------- analytics
   static Map<String, int> unitsSoldByProduct() {
     final result = <String, int>{};
 
@@ -236,38 +310,5 @@ class AppData {
       result[shop] = (result[shop] ?? 0) + (order['amount'] as num).toDouble();
     }
     return result;
-  }
-
-  // ----------------------------------------------------------------- demo data
-  // A few sample orders so the dashboards and charts are not empty
-  // during a demo or viva. Remove the call in main() to start empty.
-  static void seedDemoData() {
-    if (orders.isNotEmpty) return;
-
-    _seed('Hasan Distributor', 'New Market Store', {'P-1': 60, 'P-5': 80}, 'Delivered', 9);
-    _seed('Karim Distributor', 'Rahim Store', {'P-1': 80, 'P-2': 50, 'P-4': 60}, 'Delivered', 7);
-    _seed('Karim Distributor', 'Mina Store', {'P-1': 45, 'P-3': 40}, 'Delivered', 5);
-    _seed('Hasan Distributor', 'Bhai Bhai Store', {'P-5': 70, 'P-6': 40}, 'Approved', 3);
-    _seed('Karim Distributor', 'Rahim Store', {'P-2': 30, 'P-3': 25}, 'Declined', 2);
-    _seed('Karim Distributor', 'Mina Store', {'P-1': 35, 'P-4': 40, 'P-6': 20}, 'Pending', 1);
-    _seed('Hasan Distributor', 'New Market Store', {'P-3': 50, 'P-5': 60}, 'Pending', 0);
-  }
-
-  static void _seed(
-    String distributor,
-    String shop,
-    Map<String, int> quantities,
-    String status,
-    int daysAgo,
-  ) {
-    addOrder(shop: shop, quantities: quantities, distributor: distributor);
-
-    final order = orders.first;
-    order['date'] = DateTime.now()
-        .subtract(Duration(days: daysAgo))
-        .toString()
-        .substring(0, 10);
-
-    if (status != 'Pending') updateOrderStatus(order, status);
   }
 }

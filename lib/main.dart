@@ -1,10 +1,13 @@
+// Smart Distribution System
+//
+// Companies register with the Sign Up button on the login screen.
+// Companies then create distributor accounts inside the app.
+
 import 'package:flutter/material.dart';
-import 'data/app_data.dart';
 import 'screens/login_screen.dart';
 import 'utils/theme_notifier.dart';
 
 void main() {
-  AppData.seedDemoData(); 
   runApp(const MyApp());
 }
 

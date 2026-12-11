@@ -50,7 +50,7 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
 
     setState(() {
       if (shop == null) {
-        shops.add(values);
+        AppData.addShop(values);
       } else {
         shop['name'] = values['name']!;
         shop['owner'] = values['owner']!;
@@ -69,7 +69,7 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
     );
 
     if (ok && mounted) {
-      setState(() => shops.remove(shop));
+      setState(() => AppData.removeShop(shop));
     }
   }
 

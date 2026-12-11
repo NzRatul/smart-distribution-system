@@ -3,6 +3,7 @@ import '../data/app_data.dart';
 import '../utils/helpers.dart';
 import '../widgets/common_widgets.dart';
 import 'company/company_dashboard.dart';
+import 'company/company_signup_screen.dart';
 import 'distributor/distributor_dashboard.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -46,14 +47,6 @@ class _LoginScreenState extends State<LoginScreen> {
             : const DistributorDashboard(),
       ),
     );
-  }
-
-  void fillDemoLogin() {
-    setState(() {
-      emailController.text =
-          role == 'company' ? 'company@demo.com' : 'distributor@demo.com';
-      passwordController.text = '123456';
-    });
   }
 
   // Dispose controllers when screen is removed
@@ -192,10 +185,28 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       const SizedBox(height: 10),
 
-                      TextButton(
-                        onPressed: fillDemoLogin,
-                        child: const Text('Fill demo login'),
-                      ),
+                      if (role == 'company')
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text("Don't have an account?"),
+                            TextButton(
+                              onPressed: () {
+                                openScreen(
+                                  context,
+                                  const CompanySignUpScreen(),
+                                );
+                              },
+                              child: const Text('Sign Up'),
+                            ),
+                          ],
+                        )
+                      else
+                        const Text(
+                          'Distributor accounts are created by your company.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey),
+                        ),
                     ],
                   ),
                 ),
